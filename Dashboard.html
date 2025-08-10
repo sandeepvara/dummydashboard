@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axria Marketing Performance Dashboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --tile-bg: #ffffff;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --primary-accent: #4f46e5;
+            --secondary-accent: #10b981;
+            --danger-accent: #ef4444;
+            --warning-accent: #f59e0b;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+        }
+        .dashboard-container { padding: 24px; }
+        .dashboard-header h1 { font-size: 2.25rem; font-weight: 700; margin: 0 0 24px 0; }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+        }
+        .dashboard-tile {
+            background-color: var(--tile-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            min-height: 400px;
+        }
+        .tile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+        .tile-header h3 { font-size: 1.125rem; font-weight: 600; margin: 0; }
+        .tile-main-kpi { font-size: 2.5rem; font-weight: 700; margin-bottom: 8px; }
+        .tile-sub-metrics { font-size: 0.875rem; color: var(--text-secondary); }
+        .chart-container {
+            flex-grow: 1;
+            position: relative;
+            margin-top: 24px;
+            min-height: 250px;
+        }
+        .drill-down-view {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+        .drill-down-view .chart-container { flex-grow: 1; }
+        .back-button {
+            background: none;
+            border: none;
+            color: var(--primary-accent);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0;
+            margin-bottom: 16px;
+            align-self: flex-start;
+        }
+        .drill-down-header { font-size: 1.125rem; font-weight: 600; margin-bottom: 16px; }
+        .drill-down-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+            margin-top: 16px;
+        }
+        .drill-down-table th, .drill-down-table td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .drill-down-table th { font-weight: 600; color: var(--text-secondary); }
+        .clickable { cursor: pointer; }
+        .clickable:hover { background-color: #f9fafb; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <h1>Marketing Performance Dashboard</h1>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- TILE 1: Overall Marketing ROI -->
+            <div class="dashboard-tile" id="tile-roi">
+                <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Overall Marketing ROI</h3></div>
+                    <div class="tile-main-kpi">4.2x</div>
+                    <div class="tile-sub-metrics">Total Revenue: $336,000 | Total Cost: $80,000</div>
+                    <div class="chart-container"><canvas id="roi-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">ROI by Channel</div>
+                    <div class="chart-container"><canvas id="roi-chart-l2"></canvas></div>
+                </div>
+                 <div class="tile-view level-3 hidden">
+                    <button class="back-button" data-target-level="2"><i class="fas fa-arrow-left"></i> Back to Channel ROI</button>
+                    <div class="drill-down-header">PPC ROI by Campaign Type</div>
+                    <div class="chart-container"><canvas id="roi-chart-l3"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 2: Sessions & Users -->
+            <div class="dashboard-tile" id="tile-sessions">
+                <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Sessions & Users</h3></div>
+                    <div class="tile-main-kpi">12,450</div>
+                    <div class="tile-sub-metrics">Active Users: 8,120 | New/Returning: 65%/35%</div>
+                    <div class="chart-container"><canvas id="sessions-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">Sessions by Channel</div>
+                    <div class="chart-container"><canvas id="sessions-chart-l2"></canvas></div>
+                </div>
+                <div class="tile-view level-3 hidden">
+                    <button class="back-button" data-target-level="2"><i class="fas fa-arrow-left"></i> Back to Channels</button>
+                    <div class="drill-down-header">Organic Traffic by Landing Page</div>
+                    <div class="chart-container"><canvas id="sessions-chart-l3"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 3: Pageviews & Engagement -->
+            <div class="dashboard-tile" id="tile-engagement">
+                 <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Pageviews & Engagement</h3></div>
+                    <div class="tile-main-kpi">68.2%</div>
+                    <div class="tile-sub-metrics">Pageviews: 32,100 | Avg. Time: 2m 15s</div>
+                    <div class="chart-container"><canvas id="engagement-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">Top 5 Landing Pages by Engagement</div>
+                    <table class="drill-down-table">
+                         <thead><tr><th>Page</th><th>Engagement Rate</th><th>Avg. Time</th></tr></thead>
+                        <tbody>
+                            <tr class="clickable"><td>/invest-with-axria</td><td>75.1%</td><td>3m 45s</td></tr>
+                            <tr><td>/blog/why-private-debt-funds</td><td>72.5%</td><td>4m 10s</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TILE 4: Customer Acquisition Cost (CAC) -->
+            <div class="dashboard-tile" id="tile-cac">
+                <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Customer Acquisition Cost (CAC)</h3></div>
+                    <div class="tile-main-kpi">$5,333</div>
+                    <div class="tile-sub-metrics">New Investors: 15</div>
+                    <div class="chart-container"><canvas id="cac-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">CAC by Channel</div>
+                    <div class="chart-container"><canvas id="cac-chart-l2"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 5: Customer Lifetime Value (LTV) -->
+            <div class="dashboard-tile" id="tile-ltv">
+                 <div class="tile-view level-1">
+                    <div class="tile-header"><h3>LTV to CAC Ratio</h3></div>
+                    <div class="tile-main-kpi">5.8 : 1</div>
+                    <div class="tile-sub-metrics">Avg. LTV: $30,933</div>
+                    <div class="chart-container"><canvas id="ltv-chart-l1"></canvas></div>
+                </div>
+                 <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">LTV by Acquisition Channel</div>
+                    <div class="chart-container"><canvas id="ltv-chart-l2"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 6: Return on Ad Spend (ROAS) -->
+            <div class="dashboard-tile" id="tile-roas">
+                <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Return on Ad Spend (ROAS)</h3></div>
+                    <div class="tile-main-kpi">3.8x</div>
+                    <div class="tile-sub-metrics">Ad Revenue: $182,400 | Ad Cost: $48,000</div>
+                    <div class="chart-container"><canvas id="roas-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">ROAS by Platform</div>
+                    <div class="chart-container"><canvas id="roas-chart-l2"></canvas></div>
+                </div>
+                <div class="tile-view level-3 hidden">
+                    <button class="back-button" data-target-level="2"><i class="fas fa-arrow-left"></i> Back to Platforms</button>
+                    <div class="drill-down-header">Google Ads ROAS by Campaign Type</div>
+                    <div class="chart-container"><canvas id="roas-chart-l3"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 7: Cost per Lead (CPL) -->
+            <div class="dashboard-tile" id="tile-cpl">
+                 <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Cost per Lead (CPL)</h3></div>
+                    <div class="tile-main-kpi">$258</div>
+                    <div class="tile-sub-metrics">Total MQLs: 310</div>
+                    <div class="chart-container"><canvas id="cpl-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">CPL by Channel</div>
+                    <div class="chart-container"><canvas id="cpl-chart-l2"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 8: Conversion Rate -->
+            <div class="dashboard-tile" id="tile-cr">
+                 <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Conversion Rate (to MQL)</h3></div>
+                    <div class="tile-main-kpi">2.5%</div>
+                    <div class="tile-sub-metrics">Total Sessions: 12,450 | MQLs: 310</div>
+                    <div class="chart-container"><canvas id="cr-chart-l1"></canvas></div>
+                </div>
+                 <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">Lead Funnel Drop-off</div>
+                    <div class="chart-container"><canvas id="cr-chart-l2"></canvas></div>
+                </div>
+            </div>
+            
+            <!-- TILE 9: Organic Traffic & SEO -->
+            <div class="dashboard-tile" id="tile-seo">
+                 <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Organic Traffic & SEO</h3></div>
+                    <div class="tile-main-kpi">5,602</div>
+                    <div class="tile-sub-metrics">Organic Sessions | New Users: 3,810</div>
+                    <div class="chart-container"><canvas id="seo-chart-l1"></canvas></div>
+                </div>
+                 <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">Organic MQLs by Landing Page</div>
+                    <div class="chart-container"><canvas id="seo-chart-l2"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 10: PPC Performance -->
+            <div class="dashboard-tile" id="tile-ppc">
+                <div class="tile-view level-1">
+                    <div class="tile-header"><h3>PPC Performance</h3></div>
+                    <div class="tile-main-kpi">3,112</div>
+                    <div class="tile-sub-metrics">Paid Sessions | Paid Conv. Rate: 4.1%</div>
+                    <div class="chart-container"><canvas id="ppc-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">Paid Sessions by Platform</div>
+                    <div class="chart-container"><canvas id="ppc-chart-l2"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TILE 11: Email & Webinar Engagement -->
+            <div class="dashboard-tile" id="tile-email">
+                 <div class="tile-view level-1">
+                    <div class="tile-header"><h3>Email & Webinar Engagement</h3></div>
+                    <div class="tile-main-kpi">85</div>
+                    <div class="tile-sub-metrics">Webinar MQLs | Email Open Rate: 35%</div>
+                    <div class="chart-container"><canvas id="email-chart-l1"></canvas></div>
+                </div>
+                <div class="tile-view level-2 hidden">
+                    <button class="back-button" data-target-level="1"><i class="fas fa-arrow-left"></i> Back to Overview</button>
+                    <div class="drill-down-header">Webinar Funnel Performance</div>
+                    <div class="chart-container"><canvas id="email-chart-l2"></canvas></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+    // --- UTILITY & SETUP ---
+    const chartInstances = {};
+    const createChart = (id, config) => {
+        if (chartInstances[id]) {
+            chartInstances[id].destroy();
+        }
+        const ctx = document.getElementById(id).getContext('2d');
+        chartInstances[id] = new Chart(ctx, config);
+    };
+
+    const handleDrilldown = (tileId) => {
+        const tile = document.getElementById(tileId);
+        tile.addEventListener('click', (e) => {
+            const target = e.target;
+            const currentView = target.closest('.tile-view');
+            
+            if (target.matches('.back-button')) {
+                const targetLevel = target.dataset.targetLevel;
+                tile.querySelectorAll('.tile-view').forEach(v => v.classList.add('hidden'));
+                tile.querySelector(`.level-${targetLevel}`).classList.remove('hidden');
+            } else if (currentView && currentView.classList.contains('level-1')) {
+                const l2View = tile.querySelector('.level-2');
+                if (l2View) {
+                    currentView.classList.add('hidden');
+                    l2View.classList.remove('hidden');
+                }
+            } else if (currentView && currentView.classList.contains('level-2')) {
+                 const l3View = tile.querySelector('.level-3');
+                 if(e.target.closest('.clickable') || (e.type === 'click' && e.target.tagName === 'CANVAS')) {
+                     if (l3View) {
+                        currentView.classList.add('hidden');
+                        l3View.classList.remove('hidden');
+                     }
+                 }
+            }
+        });
+    };
+
+    // --- CHART CONFIGS & DATA ---
+    const months = ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'];
+    
+    // TILE 1: ROI
+    const roiConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'Marketing ROI', data: [2.1, 2.5, 3.1, 3.5, 3.9, 4.2], borderColor: '#4f46e5', backgroundColor: 'rgba(79, 70, 229, 0.1)', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const roiConfigL2 = { type: 'bar', data: { labels: ['PPC', 'Organic SEO', 'Email', 'Referral'], datasets: [{ label: 'ROI by Channel', data: [3.8, 6.2, 8.5, 5.1], backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'] }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } } };
+    const roiConfigL3 = { type: 'bar', data: { labels: ['Brand', 'Non-Brand', 'Retargeting'], datasets: [{ label: 'PPC ROI', data: [5.1, 2.9, 6.8], backgroundColor: ['#4285F4', '#34A853', '#FBBC05'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    
+    // TILE 2: Sessions
+    const sessionsConfigL1 = { type: 'bar', data: { labels: months, datasets: [{ label: 'New Users', data: [800, 950, 1100, 1300, 1450, 1600], backgroundColor: '#10b981' }, { label: 'Returning Users', data: [300, 350, 400, 450, 500, 550], backgroundColor: 'rgba(16, 185, 129, 0.5)' }] }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } } };
+    const sessionsConfigL2 = { type: 'doughnut', data: { labels: ['Organic Search', 'Paid Search', 'Direct', 'Email', 'Referral'], datasets: [{ data: [45, 25, 15, 10, 5], backgroundColor: ['#10b981', '#4f46e5', '#6b7280', '#f59e0b', '#ef4444'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } };
+    const sessionsConfigL3 = { type: 'bar', data: { labels: ['/invest-with-axria', '/blog/why-private-debt', '/'], datasets: [{ label: 'Organic Sessions', data: [1200, 950, 800], backgroundColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } } };
+
+    // ... (Add configs for all other tiles)
+    const engagementConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'Engagement Rate', data: [62.1, 63.5, 65.2, 66.8, 67.5, 68.2], borderColor: '#f59e0b', tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: value => value + '%' } } } } };
+    const cacConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'CAC', data: [7100, 6800, 6200, 5800, 5500, 5333], borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', fill: true }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: value => '$' + value } } } } };
+    const cacConfigL2 = { type: 'bar', data: { labels: ['PPC', 'Organic SEO', 'Email', 'Referral'], datasets: [{ label: 'CAC by Channel', data: [4500, 3800, 1200, 800], backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: value => '$' + value } } } } };
+    const ltvConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'LTV:CAC Ratio', data: [3.1, 3.8, 4.5, 5.1, 5.5, 5.8], borderColor: '#10b981', tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const ltvConfigL2 = { type: 'bar', data: { labels: ['Referral', 'Email', 'Organic SEO', 'PPC'], datasets: [{ label: 'Avg. LTV by Channel', data: [45000, 42000, 35000, 28000], backgroundColor: ['#ef4444', '#f59e0b', '#10b981', '#4f46e5'] }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { callback: value => '$' + value/1000 + 'k' } } } } };
+    const roasConfigL1 = { type: 'bar', data: { labels: months, datasets: [{ label: 'ROAS', data: [2.5, 2.8, 3.2, 3.5, 3.7, 3.8], backgroundColor: '#4f46e5' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const roasConfigL2 = { type: 'bar', data: { labels: ['Google Ads', 'LinkedIn Ads', 'Facebook Ads'], datasets: [{ label: 'ROAS by Platform', data: [4.1, 3.2, 2.8], backgroundColor: ['#4285F4', '#0A66C2', '#1877F2'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const roasConfigL3 = { type: 'bar', data: { labels: ['Brand', 'Non-Brand', 'Retargeting'], datasets: [{ label: 'Google Ads ROAS', data: [7.2, 2.8, 9.1], backgroundColor: ['#4285F4', '#34A853', '#FBBC05'] }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } } };
+    const cplConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'CPL', data: [450, 410, 350, 310, 280, 258], borderColor: '#f59e0b' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const cplConfigL2 = { type: 'bar', data: { labels: ['Organic', 'Email', 'PPC'], datasets: [{ label: 'CPL by Channel', data: [80, 150, 400], backgroundColor: ['#10b981', '#f59e0b', '#4f46e5'] }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } } };
+    const crConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'Conversion Rate', data: [1.8, 2.0, 2.1, 2.3, 2.4, 2.5], borderColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const crConfigL2 = { type: 'bar', data: { labels: ['Sessions', 'MQL', 'SQL', 'Customer'], datasets: [{ label: 'Lead Funnel', data: [12450, 310, 45, 15], backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const seoConfigL1 = { type: 'line', data: { labels: months, datasets: [{ label: 'Organic Sessions', data: [3200, 3500, 4100, 4600, 5100, 5602], borderColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const seoConfigL2 = { type: 'bar', data: { labels: ['Blog Post A', 'Pillar Page B', 'Homepage'], datasets: [{ label: 'Organic MQLs', data: [35, 25, 15], backgroundColor: '#10b981' }] }, options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } } };
+    const ppcConfigL1 = { type: 'bar', data: { labels: months, datasets: [{ label: 'Paid Sessions', data: [1800, 2100, 2500, 2800, 3000, 3112], backgroundColor: '#4f46e5' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    const ppcConfigL2 = { type: 'doughnut', data: { labels: ['Google Ads', 'LinkedIn Ads', 'Facebook Ads'], datasets: [{ data: [60, 30, 10], backgroundColor: ['#4285F4', '#0A66C2', '#1877F2'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } };
+    const emailConfigL1 = { type: 'bar', data: { labels: ['Welcome Series', 'Monthly Newsletter', 'Webinar #1'], datasets: [{ label: 'Open Rate', data: [55, 35, 45], backgroundColor: '#f59e0b' }, { label: 'Click Rate', data: [15, 8, 12], backgroundColor: 'rgba(245, 158, 11, 0.5)' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } };
+    const emailConfigL2 = { type: 'bar', data: { labels: ['Registrants', 'Attendees', 'MQLs', 'SQLs'], datasets: [{ label: 'Webinar Funnel', data: [210, 115, 85, 12], backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+    
+    // --- INITIALIZE CHARTS & DRILLDOWNS ---
+    document.addEventListener('DOMContentLoaded', () => {
+        createChart('roi-chart-l1', roiConfigL1);
+        createChart('roi-chart-l2', roiConfigL2);
+        createChart('roi-chart-l3', roiConfigL3);
+        handleDrilldown('tile-roi');
+
+        createChart('sessions-chart-l1', sessionsConfigL1);
+        createChart('sessions-chart-l2', sessionsConfigL2);
+        createChart('sessions-chart-l3', sessionsConfigL3);
+        handleDrilldown('tile-sessions');
+
+        createChart('engagement-chart-l1', engagementConfigL1);
+        handleDrilldown('tile-engagement');
+
+        createChart('cac-chart-l1', cacConfigL1);
+        createChart('cac-chart-l2', cacConfigL2);
+        handleDrilldown('tile-cac');
+
+        createChart('ltv-chart-l1', ltvConfigL1);
+        createChart('ltv-chart-l2', ltvConfigL2);
+        handleDrilldown('tile-ltv');
+        
+        createChart('roas-chart-l1', roasConfigL1);
+        createChart('roas-chart-l2', roasConfigL2);
+        createChart('roas-chart-l3', roasConfigL3);
+        handleDrilldown('tile-roas');
+
+        createChart('cpl-chart-l1', cplConfigL1);
+        createChart('cpl-chart-l2', cplConfigL2);
+        handleDrilldown('tile-cpl');
+
+        createChart('cr-chart-l1', crConfigL1);
+        createChart('cr-chart-l2', crConfigL2);
+        handleDrilldown('tile-cr');
+        
+        createChart('seo-chart-l1', seoConfigL1);
+        createChart('seo-chart-l2', seoConfigL2);
+        handleDrilldown('tile-seo');
+
+        createChart('ppc-chart-l1', ppcConfigL1);
+        createChart('ppc-chart-l2', ppcConfigL2);
+        handleDrilldown('tile-ppc');
+        
+        createChart('email-chart-l1', emailConfigL1);
+        createChart('email-chart-l2', emailConfigL2);
+        handleDrilldown('tile-email');
+        
+        // This is where you would add the remaining tiles for Pipeline Velocity and Customer Health
+    });
+    </script>
+</body>
+</html>
